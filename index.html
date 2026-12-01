@@ -61,12 +61,12 @@ body{padding:8px}header{padding:6px 12px}h1{font-size:26px}
 #card{font-size:36px}.answers h2{font-size:20px}#stats{margin-top:6px}
 }
 </style>
-<style>:root{--subject-canvas:#F2A5CE;--subject-ink:#611240;--relief:inset 1px 2px 2px #ffffff80,inset -1px -3px 4px #00000015,0 3px 0 #24202445}body{background:var(--subject-canvas)!important;font-family:Arial,sans-serif}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #00668c;outline-offset:3px}button:not(.crossword-cell):not(.letter):not(.segment),.card-front,.card-back,.mode-card,.qcard,.answer,.setup-box,.win-card,.prompt,.glass-panel{border-radius:14px;box-shadow:var(--relief)}header,dialog{border-radius:16px;box-shadow:var(--relief)}header{background:var(--subject-ink)}.mode,.prompt,.answer{border:3px solid #75445f}.answer.covered{background:#bceaa3}header h1{background:var(--subject-ink)!important;color:#fff!important;font-family:Arial,sans-serif;font-weight:900;letter-spacing:.015em;text-shadow:none!important;line-height:1.12;border-radius:14px;padding:clamp(7px,1vw,14px) clamp(10px,1.4vw,18px)}.mode,.prompt,.answer:not(.covered){background-color:#fff!important}header{background:var(--subject-ink)}</style></head>
+<style>:root{--subject-canvas:#F2A5CE;--subject-ink:#611240;--relief:inset 1px 2px 2px #ffffff80,inset -1px -3px 4px #00000015,0 3px 0 #24202445}body{background:var(--subject-canvas)!important;font-family:Arial,sans-serif}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #00668c;outline-offset:3px}button:not(.crossword-cell):not(.letter):not(.segment),.card-front,.card-back,.mode-card,.qcard,.answer,.setup-box,.win-card,.prompt,.glass-panel{border-radius:14px;box-shadow:var(--relief)}header,dialog{border-radius:16px;box-shadow:var(--relief)}header{background:var(--subject-ink)}.mode,.prompt,.answer{border:3px solid #75445f}.answer.covered{background:#bceaa3}header h1{background:var(--subject-ink)!important;color:#fff!important;font-family:Arial,sans-serif;font-weight:900;letter-spacing:.015em;text-shadow:none!important;line-height:1.12;border-radius:14px;padding:clamp(7px,1vw,14px) clamp(10px,1.4vw,18px)}.mode,.prompt,.answer:not(.covered){background-color:#fff!important}header{background:var(--subject-ink)}@media(max-width:680px){header h1{padding:0}.answer:disabled{opacity:1}} </style></head>
 <body>
 <header><h1>Flip It &amp; Convert</h1><button id="back" hidden>← Modes</button></header>
 <main>
 <section id="menu"><h2>Choose a conversion</h2><div id="modes"></div>
-<p id="rules">Flip a card and choose its match. Win by covering three consecutive answers in reading order, covering all ten, or matching one answer four times.</p></section>
+<p id="rules">Choose the value that matches your card. Win by covering three neighboring answers in one row, covering all ten, or matching one answer four times.</p></section>
 <section id="game" hidden><div class="layout"><div class="prompt"><h2 id="task"></h2><div id="card" aria-live="polite">?</div><button class="action" id="flip">Flip card</button></div>
 <div class="answers"><h2>Choose the equivalent value</h2><div id="board"></div><p id="status" role="status"></p></div></div><p id="stats"></p></section>
 </main>
@@ -108,14 +108,16 @@ function start(index){
  el('board').replaceChildren();order.forEach(n=>{
    const b=document.createElement('button');b.className='answer';b.disabled=true;b.setAttribute('aria-label',modes[mode][2](n));
    b.append(valueGraphic(modes[mode][2](n)));b.onclick=()=>answer(n,b);el('board').append(b);
- });el('flip').disabled=false;updateStats();el('flip').focus({preventScroll:true});
+ });flipCard();
 }
 function updateStats(){
  el('stats').replaceChildren(...['Flips '+flips,'Correct '+correct,'Streak '+streak,'Covered '+counts.filter(Boolean).length+' / 10'].map(t=>{const s=document.createElement('span');s.textContent=t;return s}));
 }
-el('flip').onclick=()=>{
+el('flip').onclick=flipCard;
+function flipCard(){
+ if(digit!==null)return;
  digit=Math.floor(Math.random()*10);flips++;el('card').replaceChildren(valueGraphic(modes[mode][1](digit)));
- el('flip').disabled=true;for(const b of el('board').children)b.disabled=false;
+ el('flip').textContent='Choose a match';el('flip').disabled=true;for(const b of el('board').children)b.disabled=false;
  el('status').textContent='';el('status').dataset.kind='';updateStats();
  el('board').firstElementChild.focus({preventScroll:true});
 };
@@ -127,9 +129,9 @@ function answer(n,b){
  for(let i=0;i<counts[n];i++)marks.append(document.createElement('i'));
  b.replaceChildren(valueGraphic(modes[mode][2](n)),marks);b.setAttribute('aria-label',modes[mode][2](n)+', matched '+counts[n]+' times');
  for(const tile of el('board').children)tile.disabled=true;
- el('status').dataset.kind='correct';el('status').textContent='Correct.';el('flip').disabled=false;updateStats();
+ el('status').dataset.kind='correct';el('status').textContent='Correct.';el('flip').textContent='Flip next card';el('flip').disabled=false;updateStats();
  const result=counts.every(Boolean)?'You covered all ten answers.':counts[n]===4?'You matched one answer four times.':
-   order.some((v,i)=>i<8 && counts[v] && counts[order[i+1]] && counts[order[i+2]])?'You covered three consecutive answers.':'';
+   order.some((v,i)=>i%5<3 && counts[v] && counts[order[i+1]] && counts[order[i+2]])?'You covered three answers in one row.':'';
  if(result){el('result').textContent=result;el('win').showModal()}else el('flip').focus({preventScroll:true});
 }
 function menu(){
